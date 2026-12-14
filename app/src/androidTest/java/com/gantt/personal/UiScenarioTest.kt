@@ -125,6 +125,8 @@ class UiScenarioTest {
         rule.waitForIdle()
         TestData.screenshot("05_point_avancement")
         rule.onNodeWithText("Enregistrer").performClick()
+        rule.waitForIdle()
+        TestData.screenshot("05b_apres_enregistrer")
         rule.waitUntil(8000) { runBlocking { vm.repo.planning.first().annotationsByTask.values.flatten().any { it.title == "Point ajouté au doigt" } } }
         UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
         rule.waitForIdle()
