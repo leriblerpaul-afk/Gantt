@@ -73,7 +73,8 @@ jobs:
           mkdir -p dist
           if [ "$SIGNED" = "true" ]; then
             cp app/build/outputs/apk/release/app-release.apk "dist/Gantt-$APP_VERSION.apk"
-            "$BT/apksigner" verify --print-certs "dist/Gantt-$APP_VERSION.apk" | grep -E "Signer #1 certificate (DN|SHA-256)"
+            "$BT/apksigner" verify --print-certs "dist/Gantt-$APP_VERSION.apk" > "$RUNNER_TEMP/certs.txt"
+            grep -E "certificate (DN|SHA-256)" "$RUNNER_TEMP/certs.txt" || cat "$RUNNER_TEMP/certs.txt"
             cp "dist/Gantt-$APP_VERSION.apk" ci-apks/release-test-signed.apk
           else
             cp app/build/outputs/apk/release/app-release-unsigned.apk "dist/Gantt-$APP_VERSION-NON-SIGNE.apk"
