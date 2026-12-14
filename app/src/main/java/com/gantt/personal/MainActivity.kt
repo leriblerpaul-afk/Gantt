@@ -25,7 +25,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by vm.settings.collectAsState()
             GanttTheme(settings?.theme ?: ThemeMode.SYSTEM) {
-                MainScreen(vm)
+                androidx.compose.material3.Surface(
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.background,
+                    contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
+                ) { MainScreen(vm) }
             }
         }
     }
