@@ -1,0 +1,138 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Compilation, tests et APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      GANTT_KEYSTORE_BASE64: ${{ secrets.GANTT_KEYSTORE_BASE64 }}
+      GANTT_KEYSTORE_PASSWORD: ${{ secrets.GANTT_KEYSTORE_PASSWORD }}
+      GANTT_KEY_ALIAS: ${{ secrets.GANTT_KEY_ALIAS }}
+      GANTT_KEY_PASSWORD: ${{ secrets.GANTT_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Version
+        run: |
+          V=$(grep '^GANTT_VERSION_NAME=' gradle.properties | cut -d= -f2)
+          echo "APP_VERSION=$V" >> "$GITHUB_ENV"
+          IFS=. read -r MA MI PA <<< "$V"
+          echo "NEXT_VERSION=$MA.$MI.$((PA+1))" >> "$GITHUB_ENV"
+
+      - name: Clé de signature (secrets GitHub)
+        run: |
+          if [ -n "$GANTT_KEYSTORE_BASE64" ]; then
+            echo "$GANTT_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/gantt-release.jks"
+            echo "GANTT_KEYSTORE_FILE=$RUNNER_TEMP/gantt-release.jks" >> "$GITHUB_ENV"
+            echo "SIGNED=true" >> "$GITHUB_ENV"
+            echo "APK release signé avec la clé définitive."
+          else
+            echo "SIGNED=false" >> "$GITHUB_ENV"
+            echo "::warning::Secrets de signature absents : l'APK release n'est pas signé (voir README, section Signature)."
+          fi
+
+      - name: Tests unitaires
+        run: ./gradlew --no-daemon testDebugUnitTest
+
+      - name: Compilation (debug, tests instrumentés, release)
+        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest assembleRelease
+
+      - name: APK de la version suivante (test de mise à jour)
+        run: |
+          mkdir -p ci-apks/v1 ci-apks/v2
+          cp app/build/outputs/apk/debug/app-debug.apk ci-apks/v1/
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ci-apks/v1/
+          ./gradlew --no-daemon assembleDebug -PGANTT_VERSION_NAME=$NEXT_VERSION
+          cp app/build/outputs/apk/debug/app-debug.apk ci-apks/v2/
+
+      - name: Préparer l'APK release
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          mkdir -p dist
+          if [ "$SIGNED" = "true" ]; then
+            cp app/build/outputs/apk/release/app-release.apk "dist/Gantt-$APP_VERSION.apk"
+            "$BT/apksigner" verify --print-certs "dist/Gantt-$APP_VERSION.apk" | grep -E "Signer #1 certificate (DN|SHA-256)"
+            cp "dist/Gantt-$APP_VERSION.apk" ci-apks/release-test-signed.apk
+          else
+            cp app/build/outputs/apk/release/app-release-unsigned.apk "dist/Gantt-$APP_VERSION-NON-SIGNE.apk"
+            # Signature de test uniquement (clé de débogage) pour vérifier le démarrage sur émulateur.
+            "$BT/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android \
+              --out ci-apks/release-test-signed.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          fi
+          ls -la dist ci-apks
+
+      - name: Schéma de base exporté (migrations)
+        uses: actions/upload-artifact@v4
+        with:
+          name: schemas-room
+          path: app/schemas
+          if-no-files-found: ignore
+
+      - name: Publier l'APK (artefact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gantt-${{ env.APP_VERSION }}-apk
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Activer KVM (émulateur accéléré)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Tests sur émulateur (API 34)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/emulator-tests.sh
+
+      - name: Rapport émulateur (captures d'écran, journaux)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-emulateur
+          path: build/emulator-report
+          if-no-files-found: ignore
+
+      - name: Rapports de tests unitaires
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-tests-unitaires
+          path: app/build/reports/tests
+          if-no-files-found: ignore
+
+      - name: Publication GitHub Release (tag v*)
+        if: startsWith(github.ref, 'refs/tags/v') && env.SIGNED == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.apk
+          generate_release_notes: true

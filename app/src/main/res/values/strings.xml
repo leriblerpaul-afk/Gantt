@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Gantt</string>
+    <string name="notif_channel_reminders">Rappels</string>
+    <string name="notif_channel_reminders_desc">Échéances et rappels de mise à jour du planning</string>
+</resources>
