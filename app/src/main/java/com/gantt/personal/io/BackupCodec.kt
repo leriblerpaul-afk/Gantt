@@ -93,7 +93,14 @@ object BackupCodec {
     /** Décode et valide une sauvegarde. Lève [BackupFormatException] avec un message clair en cas de problème. */
     fun decode(text: String): FullData {
         val file = try {
-            json.decodeFromString(BackupFile.serializer(), text)
+            val root = json.parseToJsonElement(text)
+            val format = (root as? kotlinx.serialization.json.JsonObject)?.get("format")
+            if (format == null || format.toString().trim('"') != BackupFile.FORMAT) {
+                throw BackupFormatException("Ce fichier n'est pas une sauvegarde Gantt.")
+            }
+            json.decodeFromJsonElement(BackupFile.serializer(), root)
+        } catch (e: BackupFormatException) {
+            throw e
         } catch (e: Exception) {
             throw BackupFormatException("Ce fichier n'est pas une sauvegarde Gantt lisible.")
         }
