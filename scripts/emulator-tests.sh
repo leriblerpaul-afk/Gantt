@@ -15,6 +15,9 @@ adb wait-for-device
 adb shell settings put global window_animation_scale 1
 adb shell settings put global transition_animation_scale 1
 adb shell settings put global animator_duration_scale 1
+# Les dialogues « Pixel Launcher ne répond pas » de l'émulateur ne doivent pas intercepter les gestes.
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put secure anr_show_background 0
 adb shell wm size > "$OUT/device.txt"; adb shell getprop ro.build.version.release >> "$OUT/device.txt"
 
 echo "::group::Installation"
