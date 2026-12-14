@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
@@ -124,7 +125,7 @@ class UiScenarioTest {
         rule.onNodeWithTag("annotation_title").performTextReplacement("Point ajouté au doigt")
         rule.waitForIdle()
         TestData.screenshot("05_point_avancement")
-        rule.onNodeWithText("Enregistrer").performClick()
+        rule.onNodeWithTag("annotation_save").performScrollTo().performClick()
         rule.waitForIdle()
         TestData.screenshot("05b_apres_enregistrer")
         rule.waitUntil(8000) { runBlocking { vm.repo.planning.first().annotationsByTask.values.flatten().any { it.title == "Point ajouté au doigt" } } }

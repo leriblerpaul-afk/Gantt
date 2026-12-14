@@ -173,7 +173,7 @@ fun AnnotationEditorSheet(vm: MainViewModel, target: AnnotationTarget, onDismiss
             Button(
                 onClick = { save() },
                 enabled = title.isNotBlank() || comment.isNotBlank(),
-                modifier = Modifier.fillMaxWidth().height(52.dp),
+                modifier = Modifier.fillMaxWidth().testTag("annotation_save").height(52.dp),
                 shape = RoundedCornerShape(14.dp),
             ) { Text("Enregistrer", style = MaterialTheme.typography.titleSmall) }
             Spacer(Modifier.width(1.dp))
