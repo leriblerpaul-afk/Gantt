@@ -39,6 +39,7 @@ class PersistenceTest {
         assertEquals(30, p.tasks.single().progress)
         db2.close()
         ctx.deleteDatabase(name)
+        Unit
     }
 
     /** Le schéma exporté (app/schemas) correspond bien à la base : socle des futures migrations. */

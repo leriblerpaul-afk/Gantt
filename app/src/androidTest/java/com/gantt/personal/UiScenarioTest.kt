@@ -20,7 +20,8 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
-import androidx.test.espresso.Espresso
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gantt.personal.data.prefs.ThemeMode
 import com.gantt.personal.data.repo.FullData
@@ -123,7 +124,7 @@ class UiScenarioTest {
         TestData.screenshot("05_point_avancement")
         rule.onNodeWithText("Enregistrer").performClick()
         rule.waitUntil(8000) { runBlocking { vm.repo.planning.first().annotationsByTask.values.flatten().any { it.title == "Point ajouté au doigt" } } }
-        Espresso.pressBack()
+        UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
         rule.waitForIdle()
         rule.waitUntil(5000) { vm.openTaskId == null }
         assertEquals("La position du diagramme est conservée", positionBefore, vm.viewport.startDay to vm.viewport.ppdDp)
