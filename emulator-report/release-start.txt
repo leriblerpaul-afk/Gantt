@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.gantt.personal/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.gantt.personal/.MainActivity
+TotalTime: 2136
+WaitTime: 2151
+Complete
