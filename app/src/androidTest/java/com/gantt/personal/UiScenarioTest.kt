@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipeLeft
@@ -65,13 +66,13 @@ class UiScenarioTest {
         waitText("Votre planning est vide")
         TestData.screenshot("01_planning_vide")
         rule.onNodeWithTag("btn_create_group").performClick()
-        rule.onNode(hasSetTextAction()).performTextInput("Groupe créé au doigt")
+        rule.onNode(hasSetTextAction()).performTextReplacement("Groupe créé au doigt")
         rule.onNodeWithText("Créer").performClick()
         rule.waitUntil(8000) { rule.onAllNodesWithText("Groupe créé au doigt").fetchSemanticsNodes().isEmpty() && runBlocking { vm.repo.planning.first().groups.size == 1 } }
 
         // Création d'une tâche via le bouton +
         rule.onNodeWithTag("fab_new_task").performClick()
-        rule.onNode(hasSetTextAction()).performTextInput("Tâche créée au doigt")
+        rule.onNode(hasSetTextAction()).performTextReplacement("Tâche créée au doigt")
         rule.onNodeWithText("Créer la tâche").performClick()
         rule.waitUntil(8000) { runBlocking { vm.repo.planning.first().tasks.any { it.title == "Tâche créée au doigt" } } }
 
@@ -120,7 +121,8 @@ class UiScenarioTest {
         // 10. Ajout d'un point d'avancement
         rule.onNodeWithText("Ajouter un point d'avancement").performClick()
         waitText("Titre court")
-        rule.onNode(hasText("Titre court") and hasSetTextAction()).performTextInput("Point ajouté au doigt")
+        rule.onNodeWithTag("annotation_title").performTextReplacement("Point ajouté au doigt")
+        rule.waitForIdle()
         TestData.screenshot("05_point_avancement")
         rule.onNodeWithText("Enregistrer").performClick()
         rule.waitUntil(8000) { runBlocking { vm.repo.planning.first().annotationsByTask.values.flatten().any { it.title == "Point ajouté au doigt" } } }
@@ -133,7 +135,7 @@ class UiScenarioTest {
         rule.onNodeWithTag("tab_TASKS").performClick()
         waitText("Rechercher")
         TestData.screenshot("06_liste_taches")
-        rule.onNodeWithTag("search").performTextInput("ajouté au doigt")
+        rule.onNodeWithTag("search").performTextReplacement("ajouté au doigt")
         waitText("Point ajouté au doigt")
         rule.onNodeWithContentDescription("Effacer").performClick()
 

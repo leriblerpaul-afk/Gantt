@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -226,7 +227,7 @@ private fun TaskSheetContent(
                     ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { focus.clearFocus(); flushText() }),
-                    modifier = Modifier.fillMaxWidth().padding(start = 0.dp),
+                    modifier = Modifier.fillMaxWidth().offset(x = (-16).dp),
                 )
             }
             Box {
@@ -455,7 +456,7 @@ fun ProgressEditor(progress: Int, color: Color, onCommit: (Int) -> Unit) {
                 FilterChip(
                     selected = progress == p,
                     onClick = { value = p.toFloat(); text = p.toString(); onCommit(p) },
-                    label = { Text("$p %") },
+                    label = { Text(if (p == 100) "100" else "$p", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelMedium) },
                     modifier = Modifier.weight(1f),
                 )
             }

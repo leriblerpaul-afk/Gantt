@@ -303,7 +303,7 @@ fun GanttChart(
                             if (pos.x > labelW && !long) {
                                 val top = row.top - viewport.scrollY + headerH
                                 val r = barRect(row, row.task.startDay, row.task.endDay, top)
-                                val my = r.top
+                                val my = r.top - 5.dp.toPx()
                                 val hitR = GanttDims.MarkerHit.toPx()
                                 val c = clustersOf(row).minByOrNull { abs(it.x - pos.x) }
                                 if (c != null && abs(c.x - pos.x) < hitR && abs(my - pos.y) < hitR * 1.1f) {
@@ -394,7 +394,7 @@ fun GanttChart(
                         val rect = barRect(row, s, e, top)
                         drawTaskBar(row, rect, s, e, today, ::xOfDay, styles, measurer, progressOf(row.task.id, row.task.progress), appear, editMode)
                         if (row.annotations.isNotEmpty() && row.alpha > 0.5f) {
-                            drawMarkers(clustersOf(row), rect.top, styles, measurer, appear * row.alpha)
+                            drawMarkers(clustersOf(row), rect.top - 5.dp.toPx(), styles, measurer, appear * row.alpha)
                         }
                         if (p != null) drawDragLabel(rect, s, e, styles, measurer)
                     }
@@ -764,14 +764,21 @@ private fun DrawScope.drawHeader(
         // Repère « aujourd'hui »
         val tx = xOfDay(today + 0.5)
         if (tx > labelW - 40.dp.toPx() && tx < size.width + 40.dp.toPx()) {
-            val tl = measure(m, "Aujourd'hui", s.pill, 120.dp.toPx())
-            val pad = 6.dp.toPx()
-            val w = tl.size.width + pad * 2
-            val h = tl.size.height + 3.dp.toPx()
-            val x = tx - w / 2
-            val y = headerH - h - 3.dp.toPx()
-            drawRoundRect(c.today, Offset(x, y), Size(w, h), CornerRadius(h / 2))
-            drawText(tl, topLeft = Offset(x + pad, y + 1.5.dp.toPx()))
+            if (isDay) {
+                // Échelle journalière : le numéro du jour est mis en évidence.
+                val x0 = xOfDay(today.toDouble())
+                val w = viewport.ppdPx
+                val tl = measure(m, TimeAxis.label(AxisUnit.DAY, today, w / density), s.pill, (w - 4.dp.toPx()).coerceAtLeast(1f))
+                val h = tl.size.height + 6.dp.toPx()
+                val pw = max(w - 6.dp.toPx(), tl.size.width + 8.dp.toPx())
+                drawRoundRect(c.today, Offset(x0 + (w - pw) / 2, by + (bh - h) / 2), Size(pw, h), CornerRadius(h / 2))
+                drawText(tl, topLeft = Offset(x0 + (w - tl.size.width) / 2, by + (bh - tl.size.height) / 2))
+            } else {
+                val r = 3.5.dp.toPx()
+                drawCircle(c.today, r, Offset(tx, headerH - r - 3.dp.toPx()))
+                val tl = measure(m, "Auj.", s.pill.copy(color = c.today), 60.dp.toPx())
+                drawText(tl, topLeft = Offset(tx + r + 3.dp.toPx(), headerH - tl.size.height - 1.dp.toPx()))
+            }
         }
     }
     // Case d'angle : mois/année au centre de la vue + échelle.
