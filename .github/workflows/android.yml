@@ -77,8 +77,10 @@ jobs:
             cp "dist/Gantt-$APP_VERSION.apk" ci-apks/release-test-signed.apk
           else
             cp app/build/outputs/apk/release/app-release-unsigned.apk "dist/Gantt-$APP_VERSION-NON-SIGNE.apk"
-            # Signature de test uniquement (clé de débogage) pour vérifier le démarrage sur émulateur.
-            "$BT/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android \
+            # Signature de test jetable, uniquement pour vérifier le démarrage sur émulateur.
+            keytool -genkeypair -keystore "$RUNNER_TEMP/smoke.jks" -storepass android -keypass android -alias smoke \
+              -dname "CN=smoke" -keyalg RSA -keysize 2048 -validity 2
+            "$BT/apksigner" sign --ks "$RUNNER_TEMP/smoke.jks" --ks-pass pass:android --key-pass pass:android \
               --out ci-apks/release-test-signed.apk app/build/outputs/apk/release/app-release-unsigned.apk
           fi
           ls -la dist ci-apks
